@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Salat</string>
+    <string name="adhan_channel_name">Adhan Prayer Alerts</string>
+    <string name="adhan_channel_description">Accurate prayer time and Adhan call notifications</string>
+    <string name="reminder_channel_name">Pre-Prayer Reminders</string>
+    <string name="reminder_channel_description">Gentle reminder notifications before prayer begins</string>
+</resources>
