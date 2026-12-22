@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Symmetrical solid dome silhouette (no glow, no crescent moon), strictly within 66dp safe zone -->
+    <path
+        android:fillColor="#26C6DA"
+        android:pathData="M36.0,69.0 C31.4,62.4 32.2,52.8 40.4,47.4 C46.6,43.3 51.8,41.6 54.0,37.8 C56.2,41.6 61.4,43.3 67.6,47.4 C75.8,52.8 76.6,62.4 72.0,69.0 Z" />
+
+    <!-- Plain pointed finial spire (no crescent moon) -->
+    <path
+        android:fillColor="#26C6DA"
+        android:pathData="M54.0,28.5 L55.5,36.2 L54.0,39.2 L52.5,36.2 Z" />
+
+    <!-- Small finial bead collar -->
+    <path
+        android:fillColor="#26C6DA"
+        android:pathData="M52.2,37.4 A1.8,1.8 0 1,0 55.8,37.4 A1.8,1.8 0 1,0 52.2,37.4 Z" />
+
+    <!-- Perfectly flat, straight horizontal rectangular base plinth -->
+    <path
+        android:fillColor="#26C6DA"
+        android:pathData="M32.5,70.2 L75.5,70.2 L75.5,74.2 L32.5,74.2 Z" />
+</vector>
