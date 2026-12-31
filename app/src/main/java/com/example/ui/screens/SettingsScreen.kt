@@ -59,16 +59,22 @@ import com.example.domain.model.CityLocation
 import com.example.domain.model.JuristicMethod
 import com.example.domain.model.ThemePreference
 import com.example.ui.strings.AppStrings
+import com.example.ui.viewmodel.AppUpdateUiState
 import com.example.ui.viewmodel.SalahUiState
+import com.example.ui.viewmodel.UpdateStatus
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SettingsScreen(
     state: SalahUiState,
+    updateState: AppUpdateUiState,
+    onCheckForUpdates: () -> Unit,
+    onOpenUpdateDialog: () -> Unit,
     onOpenCityPicker: () -> Unit,
     onDetectGps: () -> Unit,
     onSelectLanguage: (AppLanguage) -> Unit,
     onSelectTheme: (ThemePreference) -> Unit,
+    onToggleKeepScreenOn: (Boolean) -> Unit,
     onSelectCalculationMethod: (CalculationMethod) -> Unit,
     onSelectJuristicMethod: (JuristicMethod) -> Unit,
     onUpdateHijriOffset: (Int) -> Unit,
@@ -132,6 +138,36 @@ fun SettingsScreen(
                                 modifier = Modifier.testTag("theme_${pref.id}")
                             )
                         }
+                    }
+
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 12.dp))
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(
+                            modifier = Modifier
+                                .weight(1f)
+                                .padding(end = 12.dp)
+                        ) {
+                            Text(
+                                text = AppStrings.keepScreenOnTitle(lang),
+                                style = MaterialTheme.typography.titleMedium,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = AppStrings.keepScreenOnDesc(lang),
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        Switch(
+                            checked = settings.keepScreenOn,
+                            onCheckedChange = onToggleKeepScreenOn,
+                            modifier = Modifier.testTag("keep_screen_on_switch")
+                        )
                     }
                 }
             }
@@ -409,6 +445,88 @@ fun SettingsScreen(
                             color = MaterialTheme.colorScheme.secondary,
                             modifier = Modifier.testTag("app_version_text")
                         )
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+                    HorizontalDivider()
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    val updateStatusText = when (val st = updateState.status) {
+                        UpdateStatus.Idle -> null
+                        UpdateStatus.Checking -> AppStrings.checkingForUpdates(lang)
+                        UpdateStatus.UpToDate -> AppStrings.upToDateStatus(lang)
+                        is UpdateStatus.Available -> AppStrings.updateAvailableStatus(st.version, lang)
+                        UpdateStatus.NoRelease -> AppStrings.noReleaseYetStatus(lang)
+                        UpdateStatus.Offline -> AppStrings.updateOfflineStatus(lang)
+                        UpdateStatus.Error -> AppStrings.updateErrorStatus(lang)
+                    }
+                    val updateStatusColor = when (updateState.status) {
+                        is UpdateStatus.Available -> MaterialTheme.colorScheme.primary
+                        UpdateStatus.Offline, UpdateStatus.Error -> MaterialTheme.colorScheme.error
+                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+
+                    if (updateStatusText != null) {
+                        Text(
+                            text = updateStatusText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = updateStatusColor,
+                            modifier = Modifier
+                                .padding(bottom = 8.dp)
+                                .testTag("update_status_text")
+                        )
+                    }
+
+                    val isChecking = updateState.status == UpdateStatus.Checking
+                    val hasUpdate = updateState.status is UpdateStatus.Available &&
+                        updateState.availableRelease != null
+
+                    if (hasUpdate) {
+                        Button(
+                            onClick = onOpenUpdateDialog,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("check_update_button")
+                        ) {
+                            Icon(
+                                painter = painterResource(id = R.drawable.ic_system_update),
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(AppStrings.updateNowButton(lang))
+                        }
+                    } else {
+                        OutlinedButton(
+                            onClick = onCheckForUpdates,
+                            enabled = !isChecking,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .minimumInteractiveComponentSize()
+                                .testTag("check_update_button")
+                        ) {
+                            if (isChecking) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
+                            } else {
+                                Icon(
+                                    painter = painterResource(id = R.drawable.ic_system_update),
+                                    contentDescription = null,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Text(
+                                if (isChecking) {
+                                    AppStrings.checkingForUpdates(lang)
+                                } else {
+                                    AppStrings.checkForUpdatesLabel(lang)
+                                }
+                            )
+                        }
                     }
                 }
             }

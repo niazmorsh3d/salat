@@ -35,6 +35,7 @@ data class UserSettings(
     val hijriDayOffset: Int = 0,
     val language: AppLanguage = AppLanguage.ENGLISH,
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
+    val keepScreenOn: Boolean = true,
     val adhanSoundEnabled: Boolean = true,
     val reminderMinutesBefore: Int = 10,
     val enabledNotifications: Set<PrayerType> = setOf(
@@ -64,6 +65,7 @@ class UserPreferencesRepository(private val context: Context) {
         val HIJRI_OFFSET = intPreferencesKey("hijri_offset")
         val LANGUAGE = stringPreferencesKey("language")
         val THEME = stringPreferencesKey("theme")
+        val KEEP_SCREEN_ON = booleanPreferencesKey("keep_screen_on")
         val ADHAN_SOUND = booleanPreferencesKey("adhan_sound")
         val REMINDER_MINUTES = intPreferencesKey("reminder_minutes")
 
@@ -97,6 +99,7 @@ class UserPreferencesRepository(private val context: Context) {
         editor.putInt(QUICK_HIJRI_OFFSET, settings.hijriDayOffset)
         editor.putString(QUICK_LANG, settings.language.code)
         editor.putString(QUICK_THEME, settings.themePreference.id)
+        editor.putBoolean(QUICK_KEEP_SCREEN_ON, settings.keepScreenOn)
         editor.putBoolean(QUICK_ADHAN_SOUND, settings.adhanSoundEnabled)
         editor.putInt(QUICK_REMINDER_MINS, settings.reminderMinutesBefore)
         editor.putBoolean(QUICK_NOTIF_FAJR, PrayerType.FAJR in settings.enabledNotifications)
@@ -119,6 +122,17 @@ class UserPreferencesRepository(private val context: Context) {
         val resolved = ThemePreference.fromId(loaded ?: ThemePreference.SYSTEM.id)
         quickPrefs.edit().putString(QUICK_THEME, resolved.id).apply()
         return resolved
+    }
+
+    fun readCachedKeepScreenOnSync(): Boolean {
+        if (quickPrefs.contains(QUICK_KEEP_SCREEN_ON)) {
+            return quickPrefs.getBoolean(QUICK_KEEP_SCREEN_ON, true)
+        }
+        val loaded = runCatching {
+            runBlocking { context.dataStore.data.first()[Keys.KEEP_SCREEN_ON] }
+        }.getOrNull() ?: true
+        quickPrefs.edit().putBoolean(QUICK_KEEP_SCREEN_ON, loaded).apply()
+        return loaded
     }
 
     fun readInitialSettingsSync(): UserSettings {
@@ -160,6 +174,7 @@ class UserPreferencesRepository(private val context: Context) {
                 themePreference = ThemePreference.fromId(
                     quickPrefs.getString(QUICK_THEME, null) ?: ThemePreference.SYSTEM.id
                 ),
+                keepScreenOn = quickPrefs.getBoolean(QUICK_KEEP_SCREEN_ON, true),
                 adhanSoundEnabled = quickPrefs.getBoolean(QUICK_ADHAN_SOUND, true),
                 reminderMinutesBefore = quickPrefs.getInt(QUICK_REMINDER_MINS, 10),
                 enabledNotifications = enabledSet
@@ -216,6 +231,7 @@ class UserPreferencesRepository(private val context: Context) {
             hijriDayOffset = (prefs[Keys.HIJRI_OFFSET] ?: 0).coerceIn(-2, 2),
             language = resolvedLang,
             themePreference = resolvedTheme,
+            keepScreenOn = prefs[Keys.KEEP_SCREEN_ON] ?: true,
             adhanSoundEnabled = prefs[Keys.ADHAN_SOUND] ?: true,
             reminderMinutesBefore = prefs[Keys.REMINDER_MINUTES] ?: 10,
             enabledNotifications = enabledSet
@@ -238,6 +254,7 @@ class UserPreferencesRepository(private val context: Context) {
         const val QUICK_HIJRI_OFFSET = "quick_hijri_offset"
         const val QUICK_THEME = "quick_theme"
         const val QUICK_LANG = "quick_lang"
+        const val QUICK_KEEP_SCREEN_ON = "quick_keep_screen_on"
         const val QUICK_ADHAN_SOUND = "quick_adhan_sound"
         const val QUICK_REMINDER_MINS = "quick_reminder_mins"
         const val QUICK_NOTIF_FAJR = "quick_notif_fajr"
@@ -300,6 +317,11 @@ class UserPreferencesRepository(private val context: Context) {
     suspend fun updateTheme(themePreference: ThemePreference) {
         quickPrefs.edit().putString(QUICK_THEME, themePreference.id).apply()
         context.dataStore.edit { it[Keys.THEME] = themePreference.id }
+    }
+
+    suspend fun updateKeepScreenOn(enabled: Boolean) {
+        quickPrefs.edit().putBoolean(QUICK_KEEP_SCREEN_ON, enabled).apply()
+        context.dataStore.edit { it[Keys.KEEP_SCREEN_ON] = enabled }
     }
 
     suspend fun updateAdhanSound(enabled: Boolean) {

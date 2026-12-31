@@ -14,8 +14,8 @@ android {
     applicationId = "com.nuurcodex.salat"
     minSdk = 24
     targetSdk = 36
-    versionCode = 15
-    versionName = "2026.12.22"
+    versionCode = 16
+    versionName = "2026.12.31"
 
     androidResources {
       localeFilters += listOf("en", "bn", "ar", "ur", "id", "in")

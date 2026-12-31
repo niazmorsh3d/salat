@@ -6,6 +6,7 @@ import android.content.res.Configuration
 import android.graphics.drawable.ColorDrawable
 import android.os.Build
 import android.os.Bundle
+import android.view.WindowManager
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
@@ -62,6 +63,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.data.UserPreferencesRepository
+import com.example.ui.components.UpdateAvailableDialog
 import com.example.ui.screens.CityPickerSheet
 import com.example.ui.screens.PrayerTimesScreen
 import com.example.ui.screens.QiblaCompassScreen
@@ -84,7 +86,13 @@ enum class AppTab(
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val initialTheme = UserPreferencesRepository(applicationContext).readCachedThemeSync()
+        val prefsRepo = UserPreferencesRepository(applicationContext)
+        val initialTheme = prefsRepo.readCachedThemeSync()
+        if (prefsRepo.readCachedKeepScreenOnSync()) {
+            window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
         val systemDark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
         val (_, initialPalette) = resolveAwqatThemeColors(initialTheme, systemDark)
@@ -118,6 +126,7 @@ fun AwqatApp(
     viewModel: SalahViewModel = viewModel()
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val updateState by viewModel.updateState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val lang = state.settings.language
 
@@ -192,6 +201,7 @@ fun AwqatApp(
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> viewModel.onAppForegroundChanged(true)
+                Lifecycle.Event.ON_RESUME -> viewModel.onReturnedFromInstallPermission()
                 Lifecycle.Event.ON_STOP -> viewModel.onAppForegroundChanged(false)
                 else -> Unit
             }
@@ -214,6 +224,11 @@ fun AwqatApp(
                 val window = (view.context as? ComponentActivity)?.window
                 if (window != null) {
                     window.setBackgroundDrawable(ColorDrawable(palette.outerBg.toArgb()))
+                    if (state.settings.keepScreenOn) {
+                        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
                     val insetsController = WindowCompat.getInsetsController(window, view)
                     insetsController.isAppearanceLightStatusBars = !palette.isDark
                     insetsController.isAppearanceLightNavigationBars = !palette.isDark
@@ -374,10 +389,14 @@ fun AwqatApp(
 
                                 AppTab.SETTINGS -> SettingsScreen(
                                     state = state,
+                                    updateState = updateState,
+                                    onCheckForUpdates = { viewModel.checkForUpdates(manual = true) },
+                                    onOpenUpdateDialog = viewModel::openUpdateDialog,
                                     onOpenCityPicker = { showCityPicker = true },
                                     onDetectGps = requestGpsDetect,
                                     onSelectLanguage = viewModel::updateLanguage,
                                     onSelectTheme = viewModel::updateTheme,
+                                    onToggleKeepScreenOn = viewModel::updateKeepScreenOn,
                                     onSelectCalculationMethod = viewModel::updateCalculationMethod,
                                     onSelectJuristicMethod = viewModel::updateJuristicMethod,
                                     onUpdateHijriOffset = viewModel::updateHijriOffset,
@@ -411,6 +430,17 @@ fun AwqatApp(
                     onDetectGps = requestGpsDetect,
                     onSelectCity = viewModel::selectCity,
                     onDismiss = { showCityPicker = false }
+                )
+            }
+
+            if (updateState.showDialog && updateState.availableRelease != null) {
+                UpdateAvailableDialog(
+                    updateState = updateState,
+                    lang = lang,
+                    onStartDownloadOrInstall = viewModel::startUpdateDownload,
+                    onOpenSettingsForPermission = viewModel::openUnknownSourcesSettings,
+                    onOpenInBrowser = viewModel::openReleaseInBrowser,
+                    onDismiss = viewModel::dismissUpdateDialog
                 )
             }
         }

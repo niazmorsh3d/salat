@@ -2,8 +2,14 @@ package com.example.ui.viewmodel
 
 import android.app.Application
 import android.hardware.SensorManager
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
+import android.os.Build
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.BuildConfig
 import com.example.data.UserPreferencesRepository
 import com.example.data.UserSettings
 import com.example.domain.astronomy.HijriCalendarConverter
@@ -26,8 +32,14 @@ import com.example.notifications.AdhanNotificationHelper
 import com.example.sensors.CompassReading
 import com.example.sensors.QiblaCompassSensorManager
 import com.example.ui.strings.AppStrings
+import com.example.update.AppUpdateManager
+import com.example.update.DownloadState
+import com.example.update.InstallLaunchResult
+import com.example.update.ReleaseUpdateInfo
+import com.example.update.UpdateCheckResult
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -38,8 +50,10 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.util.Calendar
 import java.util.TimeZone
 
@@ -63,17 +77,65 @@ data class SalahUiState(
     val statusMessage: String? = null
 )
 
+sealed interface UpdateStatus {
+    data object Idle : UpdateStatus
+    data object Checking : UpdateStatus
+    data object UpToDate : UpdateStatus
+    data class Available(val version: String) : UpdateStatus
+    data object NoRelease : UpdateStatus
+    data object Offline : UpdateStatus
+    data object Error : UpdateStatus
+}
+
+data class AppUpdateUiState(
+    val availableRelease: ReleaseUpdateInfo? = null,
+    val showDialog: Boolean = false,
+    val status: UpdateStatus = UpdateStatus.Idle,
+    val downloadState: DownloadState = DownloadState.Idle,
+    val needsInstallPermission: Boolean = false,
+    val dismissedTag: String? = null,
+    val pendingInstallFile: File? = null
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class SalahViewModel(application: Application) : AndroidViewModel(application) {
 
     private val prefsRepo = UserPreferencesRepository(application)
     private val locationHelper = LocationHelper(application)
     private val compassSensorManager = QiblaCompassSensorManager(application)
+    private val connectivityManager: ConnectivityManager? =
+        application.getSystemService(ConnectivityManager::class.java)
 
     private val isQiblaActive = MutableStateFlow(false)
     private val isDetectingLocation = MutableStateFlow(false)
     private val statusMessage = MutableStateFlow<String?>(null)
     private val previewState = MutableStateFlow<Pair<PrayerType?, Long>>(null to 0L)
+
+    private val _updateState = MutableStateFlow(AppUpdateUiState())
+    val updateState: StateFlow<AppUpdateUiState> = _updateState.asStateFlow()
+
+    private var networkCallbackRegistered = false
+    private var autoCheckDebounceJob: Job? = null
+    private var updateCheckJob: Job? = null
+    private var downloadJob: Job? = null
+    private var lastAutoCheckAtMillis: Long = 0L
+
+    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
+        override fun onAvailable(network: Network) {
+            scheduleAutoUpdateCheck()
+        }
+
+        override fun onCapabilitiesChanged(
+            network: Network,
+            networkCapabilities: NetworkCapabilities
+        ) {
+            val validated = networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) &&
+                networkCapabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+            if (validated) {
+                scheduleAutoUpdateCheck()
+            }
+        }
+    }
 
     private data class AstronomyCacheKey(
         val year: Int,
@@ -195,6 +257,17 @@ class SalahViewModel(application: Application) : AndroidViewModel(application) {
                 }
             }
         }
+
+        viewModelScope.launch {
+            withContext(Dispatchers.IO) {
+                AppUpdateManager.clearOldUpdates(getApplication())
+            }
+            if (AppUpdateManager.isNetworkAvailable(getApplication())) {
+                checkForUpdates(manual = false)
+            }
+        }
+
+        registerNetworkCallback()
     }
 
     fun onAppForegroundChanged(foreground: Boolean) {
@@ -510,6 +583,10 @@ class SalahViewModel(application: Application) : AndroidViewModel(application) {
         viewModelScope.launch { prefsRepo.updateTheme(theme) }
     }
 
+    fun updateKeepScreenOn(enabled: Boolean) {
+        viewModelScope.launch { prefsRepo.updateKeepScreenOn(enabled) }
+    }
+
     fun updateAdhanSound(enabled: Boolean) {
         viewModelScope.launch { prefsRepo.updateAdhanSound(enabled) }
     }
@@ -537,4 +614,220 @@ class SalahViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
+    private fun registerNetworkCallback() {
+        val cm = connectivityManager ?: return
+        runCatching {
+            val request = NetworkRequest.Builder()
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_VALIDATED)
+                .build()
+            cm.registerNetworkCallback(request, networkCallback)
+            networkCallbackRegistered = true
+        }
+    }
+
+    private fun scheduleAutoUpdateCheck() {
+        autoCheckDebounceJob?.cancel()
+        autoCheckDebounceJob = viewModelScope.launch {
+            delay(2_000L)
+            val now = System.currentTimeMillis()
+            val cur = _updateState.value
+            if (cur.downloadState is DownloadState.Downloading) return@launch
+            if (cur.availableRelease != null && cur.showDialog) return@launch
+            if (now - lastAutoCheckAtMillis < 10_000L && cur.status != UpdateStatus.Idle && cur.status != UpdateStatus.Offline) {
+                return@launch
+            }
+            checkForUpdates(manual = false)
+        }
+    }
+
+    fun checkForUpdates(manual: Boolean) {
+        val current = _updateState.value
+        if (current.downloadState is DownloadState.Downloading) {
+            if (manual && current.availableRelease != null) {
+                _updateState.update { it.copy(showDialog = true) }
+            }
+            return
+        }
+        if (updateCheckJob?.isActive == true) return
+
+        if (!manual) {
+            lastAutoCheckAtMillis = System.currentTimeMillis()
+        }
+
+        updateCheckJob = viewModelScope.launch {
+            if (manual || current.availableRelease == null) {
+                _updateState.update { it.copy(status = UpdateStatus.Checking) }
+            }
+
+            when (val result = AppUpdateManager.checkForUpdate(getApplication(), BuildConfig.VERSION_NAME)) {
+                is UpdateCheckResult.Available -> {
+                    val info = result.info
+                    _updateState.update { state ->
+                        val sameTag = state.availableRelease?.tagName == info.tagName
+                        val shouldShowDialog = manual || state.dismissedTag != info.tagName
+                        state.copy(
+                            availableRelease = info,
+                            status = UpdateStatus.Available(info.versionName),
+                            showDialog = if (shouldShowDialog) true else state.showDialog,
+                            dismissedTag = if (manual) null else state.dismissedTag,
+                            downloadState = if (sameTag) state.downloadState else DownloadState.Idle,
+                            needsInstallPermission = if (sameTag) state.needsInstallPermission else false,
+                            pendingInstallFile = if (sameTag) state.pendingInstallFile else null
+                        )
+                    }
+                }
+                UpdateCheckResult.UpToDate -> {
+                    _updateState.update { state ->
+                        state.copy(
+                            availableRelease = null,
+                            showDialog = false,
+                            status = UpdateStatus.UpToDate,
+                            downloadState = DownloadState.Idle,
+                            needsInstallPermission = false,
+                            pendingInstallFile = null
+                        )
+                    }
+                }
+                UpdateCheckResult.NoReleaseFound -> {
+                    if (manual) {
+                        _updateState.update { it.copy(status = UpdateStatus.NoRelease) }
+                    } else if (current.availableRelease == null) {
+                        _updateState.update { it.copy(status = UpdateStatus.Idle) }
+                    }
+                }
+                UpdateCheckResult.Offline -> {
+                    if (manual || current.availableRelease == null) {
+                        _updateState.update { it.copy(status = UpdateStatus.Offline) }
+                    }
+                }
+                is UpdateCheckResult.Error -> {
+                    if (manual) {
+                        _updateState.update { it.copy(status = UpdateStatus.Error) }
+                    }
+                }
+            }
+        }
+    }
+
+    fun openUpdateDialog() {
+        val current = _updateState.value
+        if (current.availableRelease != null) {
+            _updateState.update { it.copy(showDialog = true) }
+        }
+    }
+
+    fun dismissUpdateDialog() {
+        _updateState.update { state ->
+            state.copy(
+                showDialog = false,
+                dismissedTag = state.availableRelease?.tagName ?: state.dismissedTag
+            )
+        }
+    }
+
+    fun startUpdateDownload() {
+        val current = _updateState.value
+        val ready = current.downloadState as? DownloadState.ReadyToInstall
+        if (ready != null && ready.file.exists()) {
+            triggerInstall(ready.file)
+            return
+        }
+
+        val info = current.availableRelease ?: return
+        if (downloadJob?.isActive == true) return
+
+        if (info.apkDownloadUrl.isNullOrBlank()) {
+            openReleaseInBrowser()
+            return
+        }
+
+        downloadJob = viewModelScope.launch {
+            _updateState.update {
+                it.copy(
+                    downloadState = DownloadState.Downloading(0, 0L, info.apkSizeBytes),
+                    needsInstallPermission = false
+                )
+            }
+            val result = AppUpdateManager.downloadApk(
+                context = getApplication(),
+                info = info
+            ) { percent, downloaded, total ->
+                _updateState.update { state ->
+                    state.copy(
+                        downloadState = DownloadState.Downloading(percent, downloaded, total)
+                    )
+                }
+            }
+            result.onSuccess { apkFile ->
+                _updateState.update { state ->
+                    state.copy(
+                        downloadState = DownloadState.ReadyToInstall(apkFile),
+                        pendingInstallFile = apkFile
+                    )
+                }
+                triggerInstall(apkFile)
+            }.onFailure { err ->
+                _updateState.update { state ->
+                    state.copy(
+                        downloadState = DownloadState.Error(err.message ?: "Download failed")
+                    )
+                }
+            }
+        }
+    }
+
+    private fun triggerInstall(apkFile: File) {
+        when (val launch = AppUpdateManager.installApk(getApplication(), apkFile)) {
+            InstallLaunchResult.Launched -> {
+                _updateState.update { it.copy(needsInstallPermission = false) }
+            }
+            InstallLaunchResult.NeedsUnknownSourcePermission -> {
+                _updateState.update {
+                    it.copy(
+                        needsInstallPermission = true,
+                        pendingInstallFile = apkFile
+                    )
+                }
+            }
+            is InstallLaunchResult.Failed -> {
+                _updateState.update {
+                    it.copy(
+                        needsInstallPermission = false,
+                        downloadState = DownloadState.Error(launch.message)
+                    )
+                }
+            }
+        }
+    }
+
+    fun openUnknownSourcesSettings() {
+        AppUpdateManager.openUnknownSourcesSettings(getApplication())
+    }
+
+    fun onReturnedFromInstallPermission() {
+        val state = _updateState.value
+        val file = state.pendingInstallFile ?: return
+        if (!state.needsInstallPermission) return
+        val canInstall = Build.VERSION.SDK_INT < Build.VERSION_CODES.O ||
+            getApplication<Application>().packageManager.canRequestPackageInstalls()
+        if (canInstall && file.exists()) {
+            triggerInstall(file)
+        }
+    }
+
+    fun openReleaseInBrowser() {
+        val url = _updateState.value.availableRelease?.htmlUrl
+            ?: AppUpdateManager.RELEASES_PAGE_URL
+        AppUpdateManager.openReleasePage(getApplication(), url)
+    }
+
+    override fun onCleared() {
+        super.onCleared()
+        autoCheckDebounceJob?.cancel()
+        if (networkCallbackRegistered) {
+            runCatching { connectivityManager?.unregisterNetworkCallback(networkCallback) }
+            networkCallbackRegistered = false
+        }
+    }
 }

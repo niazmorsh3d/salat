@@ -573,6 +573,22 @@ object AppStrings {
         }
     }
 
+    fun keepScreenOnTitle(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Always Keep Screen On"
+        AppLanguage.BENGALI -> "স্ক্রিন সবসময় চালু রাখুন"
+        AppLanguage.ARABIC -> "إبقاء الشاشة قيد التشغيل"
+        AppLanguage.URDU -> "اسکرین ہمیشہ آن رکھیں"
+        AppLanguage.INDONESIAN -> "Layar Selalu Menyala"
+    }
+
+    fun keepScreenOnDesc(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Prevent the screen from turning off while the app is open"
+        AppLanguage.BENGALI -> "অ্যাপ চালু থাকা অবস্থায় স্ক্রিন স্বয়ংক্রিয়ভাবে বন্ধ হবে না"
+        AppLanguage.ARABIC -> "منع إطفاء الشاشة تلقائيًا أثناء فتح التطبيق"
+        AppLanguage.URDU -> "ایپ کھلی ہونے کے دوران اسکرین خودکار بند نہیں ہوگی"
+        AppLanguage.INDONESIAN -> "Mencegah layar mati otomatis saat aplikasi dibuka"
+    }
+
     fun hijriAdjustmentTitle(lang: AppLanguage): String = when (lang) {
         AppLanguage.ENGLISH -> "Hijri Date Adjustment"
         AppLanguage.BENGALI -> "হিজরি তারিখ সমন্বয়"
@@ -619,6 +635,176 @@ object AppStrings {
         AppLanguage.ARABIC -> "الإصدار $versionName (البناء $versionCode)"
         AppLanguage.URDU -> "ورژن $versionName (بلڈ $versionCode)"
         AppLanguage.INDONESIAN -> "Versi $versionName (Build $versionCode)"
+    }
+
+    fun checkForUpdatesLabel(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Check for Updates"
+        AppLanguage.BENGALI -> "আপডেট চেক করুন"
+        AppLanguage.ARABIC -> "التحقق من التحديثات"
+        AppLanguage.URDU -> "اپڈیٹس چیک کریں"
+        AppLanguage.INDONESIAN -> "Periksa Pembaruan"
+    }
+
+    fun checkingForUpdates(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Checking for updates..."
+        AppLanguage.BENGALI -> "আপডেট খোঁজা হচ্ছে..."
+        AppLanguage.ARABIC -> "جارٍ التحقق من التحديثات..."
+        AppLanguage.URDU -> "اپڈیٹس چیک کی جا رہی ہیں..."
+        AppLanguage.INDONESIAN -> "Memeriksa pembaruan..."
+    }
+
+    fun upToDateStatus(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "You're using the latest version"
+        AppLanguage.BENGALI -> "আপনি সর্বশেষ সংস্করণ ব্যবহার করছেন"
+        AppLanguage.ARABIC -> "أنت تستخدم أحدث إصدار"
+        AppLanguage.URDU -> "آپ تازہ ترین ورژن استعمال کر رہے ہیں"
+        AppLanguage.INDONESIAN -> "Anda menggunakan versi terbaru"
+    }
+
+    fun updateAvailableTitle(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Update Available"
+        AppLanguage.BENGALI -> "নতুন আপডেট পাওয়া গেছে"
+        AppLanguage.ARABIC -> "يتوفر تحديث جديد"
+        AppLanguage.URDU -> "نیا اپڈیٹ دستیاب ہے"
+        AppLanguage.INDONESIAN -> "Pembaruan Tersedia"
+    }
+
+    fun updateAvailableStatus(version: String, lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "New version $version is available"
+        AppLanguage.BENGALI -> "নতুন সংস্করণ $version পাওয়া গেছে"
+        AppLanguage.ARABIC -> "الإصدار الجديد $version متاح الآن"
+        AppLanguage.URDU -> "نیا ورژن $version دستیاب ہے"
+        AppLanguage.INDONESIAN -> "Versi baru $version tersedia"
+    }
+
+    fun noReleaseYetStatus(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "No published releases found yet"
+        AppLanguage.BENGALI -> "এখনো কোনো রিলিজ পাওয়া যায়নি"
+        AppLanguage.ARABIC -> "لم يتم العثور على إصدارات منشورة بعد"
+        AppLanguage.URDU -> "ابھی کوئی ریلیز شائع نہیں ہوئی"
+        AppLanguage.INDONESIAN -> "Belum ada rilis yang dipublikasikan"
+    }
+
+    fun updateOfflineStatus(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Connect to the internet to check for updates"
+        AppLanguage.BENGALI -> "আপডেট চেক করতে ইন্টারনেটে যুক্ত হোন"
+        AppLanguage.ARABIC -> "اتصل بالإنترنت للتحقق من التحديثات"
+        AppLanguage.URDU -> "اپڈیٹ چیک کرنے کے لیے انٹرنیٹ سے منسلک ہوں"
+        AppLanguage.INDONESIAN -> "Hubungkan ke internet untuk memeriksa pembaruan"
+    }
+
+    fun updateErrorStatus(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Couldn't check for updates. Try again later."
+        AppLanguage.BENGALI -> "আপডেট চেক করা যায়নি। পরে আবার চেষ্টা করুন।"
+        AppLanguage.ARABIC -> "تعذر التحقق من التحديثات. حاول لاحقًا."
+        AppLanguage.URDU -> "اپڈیٹ چیک نہ ہو سکا۔ بعد میں دوبارہ کوشش کریں۔"
+        AppLanguage.INDONESIAN -> "Gagal memeriksa pembaruan. Coba lagi nanti."
+    }
+
+    fun updateDownloadErrorStatus(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Download failed. Please retry or open in browser."
+        AppLanguage.BENGALI -> "ডাউনলোড ব্যর্থ হয়েছে। আবার চেষ্টা করুন অথবা ব্রাউজারে খুলুন।"
+        AppLanguage.ARABIC -> "فشل التنزيل. أعد المحاولة أو افتح الصفحة في المتصفح."
+        AppLanguage.URDU -> "ڈاؤن لوڈ ناکام ہو گیا۔ دوبارہ کوشش کریں یا براؤزر میں کھولیں۔"
+        AppLanguage.INDONESIAN -> "Unduhan gagal. Coba lagi atau buka di browser."
+    }
+
+    fun updateNowButton(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Update Now"
+        AppLanguage.BENGALI -> "আপডেট করুন"
+        AppLanguage.ARABIC -> "تحديث الآن"
+        AppLanguage.URDU -> "ابھی اپڈیٹ کریں"
+        AppLanguage.INDONESIAN -> "Perbarui Sekarang"
+    }
+
+    fun installUpdateButton(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Install"
+        AppLanguage.BENGALI -> "ইন্সটল করুন"
+        AppLanguage.ARABIC -> "تثبيت"
+        AppLanguage.URDU -> "انسٹال کریں"
+        AppLanguage.INDONESIAN -> "Pasang"
+    }
+
+    fun laterButton(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Later"
+        AppLanguage.BENGALI -> "পরে"
+        AppLanguage.ARABIC -> "لاحقًا"
+        AppLanguage.URDU -> "بعد میں"
+        AppLanguage.INDONESIAN -> "Nanti"
+    }
+
+    fun downloadingUpdate(percent: Int, lang: AppLanguage): String = if (percent in 0..100) {
+        when (lang) {
+            AppLanguage.ENGLISH -> "Downloading update... $percent%"
+            AppLanguage.BENGALI -> "আপডেট ডাউনলোড হচ্ছে... ${toLocalizedDigits(percent.toString(), lang)}%"
+            AppLanguage.ARABIC -> "جارٍ تنزيل التحديث... $percent%"
+            AppLanguage.URDU -> "اپڈیٹ ڈاؤن لوڈ ہو رہا ہے... $percent%"
+            AppLanguage.INDONESIAN -> "Mengunduh pembaruan... $percent%"
+        }
+    } else {
+        when (lang) {
+            AppLanguage.ENGLISH -> "Downloading update..."
+            AppLanguage.BENGALI -> "আপডেট ডাউনলোড হচ্ছে..."
+            AppLanguage.ARABIC -> "جارٍ تنزيل التحديث..."
+            AppLanguage.URDU -> "اپڈیٹ ڈاؤن لوڈ ہو رہا ہے..."
+            AppLanguage.INDONESIAN -> "Mengunduh pembaruan..."
+        }
+    }
+
+    fun openInBrowserButton(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Open in Browser"
+        AppLanguage.BENGALI -> "ব্রাউজারে খুলুন"
+        AppLanguage.ARABIC -> "فتح في المتصفح"
+        AppLanguage.URDU -> "براؤزر میں کھولیں"
+        AppLanguage.INDONESIAN -> "Buka di Browser"
+    }
+
+    fun installPermissionPrompt(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Please allow \"Install unknown apps\" for Salat to finish installing the update."
+        AppLanguage.BENGALI -> "আপডেটটি ইন্সটল করতে সেটিংস থেকে Salat-কে \"অজানা উৎস থেকে অ্যাপ ইন্সটল\"-এর অনুমতি দিন।"
+        AppLanguage.ARABIC -> "يرجى السماح لتطبيق Salat بتثبيت التطبيقات غير المعروفة لإكمال التحديث."
+        AppLanguage.URDU -> "اپڈیٹ انسٹال کرنے کے لیے Salat کو \"نامعلوم ذرائع سے انسٹال\" کی اجازت دیں۔"
+        AppLanguage.INDONESIAN -> "Izinkan \"Pasang aplikasi tidak dikenal\" untuk Salat agar dapat menyelesaikan pembaruan."
+    }
+
+    fun openSettingsButton(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Open Settings"
+        AppLanguage.BENGALI -> "সেটিংস খুলুন"
+        AppLanguage.ARABIC -> "فتح الإعدادات"
+        AppLanguage.URDU -> "ترتیبات کھولیں"
+        AppLanguage.INDONESIAN -> "Buka Pengaturan"
+    }
+
+    fun releaseNotesTitle(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "What's New"
+        AppLanguage.BENGALI -> "নতুন যা যুক্ত হয়েছে"
+        AppLanguage.ARABIC -> "ما الجديد"
+        AppLanguage.URDU -> "نئی تبدیلیاں"
+        AppLanguage.INDONESIAN -> "Yang Baru"
+    }
+
+    fun versionChangeLabel(current: String, target: String, lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "$current  →  $target"
+        AppLanguage.BENGALI -> "$current  →  $target"
+        AppLanguage.ARABIC -> "$current  ←  $target"
+        AppLanguage.URDU -> "$current  ←  $target"
+        AppLanguage.INDONESIAN -> "$current  →  $target"
+    }
+
+    fun noApkAssetNote(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Open the GitHub release page to download the latest APK."
+        AppLanguage.BENGALI -> "নতুন APK ডাউনলোড করতে গিটহাব রিলিজ পেজ খুলুন।"
+        AppLanguage.ARABIC -> "افتح صفحة الإصدار على GitHub لتنزيل أحدث ملف APK."
+        AppLanguage.URDU -> "تازہ ترین APK ڈاؤن لوڈ کرنے کے لیے GitHub ریلیز صفحہ کھولیں۔"
+        AppLanguage.INDONESIAN -> "Buka halaman rilis GitHub untuk mengunduh APK terbaru."
+    }
+
+    fun readyToInstallLabel(lang: AppLanguage): String = when (lang) {
+        AppLanguage.ENGLISH -> "Update downloaded and ready to install."
+        AppLanguage.BENGALI -> "আপডেট ডাউনলোড সম্পন্ন, ইন্সটল করতে প্রস্তুত।"
+        AppLanguage.ARABIC -> "اكتمل تنزيل التحديث وهو جاهز للتثبيت."
+        AppLanguage.URDU -> "اپڈیٹ ڈاؤن لوڈ ہو گیا ہے اور انسٹال کے لیے تیار ہے۔"
+        AppLanguage.INDONESIAN -> "Pembaruan selesai diunduh dan siap dipasang."
     }
 
     fun adhanPrayersTitle(lang: AppLanguage): String = when (lang) {

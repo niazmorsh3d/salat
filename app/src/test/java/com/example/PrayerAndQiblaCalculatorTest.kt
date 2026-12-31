@@ -13,7 +13,9 @@ import com.example.ui.strings.AppStrings
 import com.example.ui.theme.BlackAwqatColors
 import com.example.ui.theme.LightAwqatColors
 import com.example.ui.theme.resolveAwqatThemeColors
+import com.example.update.AppUpdateManager
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.util.TimeZone
@@ -157,7 +159,43 @@ class PrayerAndQiblaCalculatorTest {
             assertTrue(AppStrings.todaysWaqtsHeader(lang).isNotBlank())
             assertTrue(AppStrings.qiblaTitle(lang).isNotBlank())
             assertTrue(AppStrings.aboutSectionTitle(lang).isNotBlank())
+            assertTrue(AppStrings.keepScreenOnTitle(lang).isNotBlank())
+            assertTrue(AppStrings.keepScreenOnDesc(lang).isNotBlank())
             assertTrue(AppStrings.formatGregorianDate(sampleMillis, tz, lang).isNotBlank())
+        }
+        assertTrue(UserSettings().keepScreenOn)
+    }
+
+    @Test
+    fun appUpdateManager_comparesVersionsAndValidatesGitHubUrls() {
+        assertTrue(AppUpdateManager.compareVersions("2027.01.01", "2026.12.31") > 0)
+        assertTrue(AppUpdateManager.compareVersions("v2027.1.2", "2026.12.31") > 0)
+        assertEquals(0, AppUpdateManager.compareVersions("v2026.12.31", "2026.12.31"))
+        assertTrue(AppUpdateManager.compareVersions("2026.12.22", "2026.12.31") < 0)
+        assertTrue(AppUpdateManager.compareVersions("2026.12.31.1", "2026.12.31") > 0)
+
+        assertTrue(AppUpdateManager.isAllowedGitHubUrl("https://api.github.com/repos/niazmorsh3d/salat/releases/latest"))
+        assertTrue(AppUpdateManager.isAllowedGitHubUrl("https://github.com/niazmorsh3d/salat/releases/download/v2027.01.01/salat-release.apk"))
+        assertTrue(AppUpdateManager.isAllowedGitHubUrl("https://objects.githubusercontent.com/some/asset.apk"))
+        assertTrue(AppUpdateManager.isAllowedGitHubUrl("https://release-assets.githubusercontent.com/some/asset.apk"))
+
+        assertFalse(AppUpdateManager.isAllowedGitHubUrl("http://github.com/niazmorsh3d/salat/releases"))
+        assertFalse(AppUpdateManager.isAllowedGitHubUrl("https://evil.example.com/salat-release.apk"))
+        assertFalse(AppUpdateManager.isAllowedGitHubUrl("https://github.com.evil.example/salat.apk"))
+        assertFalse(AppUpdateManager.isAllowedGitHubUrl("not-a-url"))
+
+        AppLanguage.entries.forEach { lang ->
+            assertTrue(AppStrings.checkForUpdatesLabel(lang).isNotBlank())
+            assertTrue(AppStrings.checkingForUpdates(lang).isNotBlank())
+            assertTrue(AppStrings.upToDateStatus(lang).isNotBlank())
+            assertTrue(AppStrings.updateAvailableTitle(lang).isNotBlank())
+            assertTrue(AppStrings.updateAvailableStatus("2027.01.01", lang).isNotBlank())
+            assertTrue(AppStrings.updateNowButton(lang).isNotBlank())
+            assertTrue(AppStrings.laterButton(lang).isNotBlank())
+            assertTrue(AppStrings.downloadingUpdate(42, lang).isNotBlank())
+            assertTrue(AppStrings.installPermissionPrompt(lang).isNotBlank())
+            assertTrue(AppStrings.openSettingsButton(lang).isNotBlank())
+            assertTrue(AppStrings.openInBrowserButton(lang).isNotBlank())
         }
     }
 }
